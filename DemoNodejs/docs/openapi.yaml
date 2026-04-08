@@ -1,0 +1,151 @@
+openapi: 3.0.3
+info:
+  title: Tour Management API
+  version: 1.0.0
+  description: |
+    JSON REST API migrated from Spring Boot. Interactive docs are served at `/api/docs` when `ENABLE_API_DOCS=true`.
+servers:
+  - url: http://localhost:3000/api
+    description: Local
+paths:
+  /health:
+    get:
+      summary: Liveness-style health
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+  /health/live:
+    get:
+      summary: Process is up
+      responses:
+        "200":
+          description: OK
+  /health/ready:
+    get:
+      summary: Database connectivity
+      responses:
+        "200":
+          description: Database reachable
+        "503":
+          description: Database unavailable
+  /auth/register:
+    post:
+      summary: Register user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, email, password]
+              properties:
+                username: { type: string }
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        "201":
+          description: Created; response includes verification code in dev-style payloads
+  /auth/register/confirm:
+    post:
+      summary: Confirm email with code
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: string }
+                code: { type: string }
+  /auth/login:
+    post:
+      summary: Login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username: { type: string }
+                password: { type: string }
+      responses:
+        "200":
+          description: JWT in data.token
+  /bookings/tour/{tourId}/submit:
+    post:
+      summary: Create booking
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: tourId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                scheduleId: { type: string }
+                partySize: { type: integer }
+                promoCode: { type: string }
+                note: { type: string }
+  /payments/{bookingId}/confirm:
+    post:
+      summary: Confirm payment (body.paymentCode must match pending payment transaction ref)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                paymentCode: { type: string }
+  /rewards/redeem:
+    post:
+      summary: Redeem gift for points
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                giftId: { type: string }
+                deliveryNote: { type: string }
+  /admin/rewards/{id}/status:
+    patch:
+      summary: Update redemption status (admin)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [PENDING, COMPLETED, CANCELLED]
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

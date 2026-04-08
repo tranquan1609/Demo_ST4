@@ -1,0 +1,30 @@
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: tour_booking_node
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      NODE_ENV: production
+      DATABASE_URL: mysql://root:root@mysql:3306/tour_booking_node
+      JWT_SECRET: change_me_in_production
+      LOG_LEVEL: info
+    depends_on:
+      mysql:
+        condition: service_healthy
+    # Demo stack only: db push may reset columns; use migrations in real prod.
+    command: >
+      sh -c "npx prisma db push --accept-data-loss && npm run prisma:seed && node src/server.js"

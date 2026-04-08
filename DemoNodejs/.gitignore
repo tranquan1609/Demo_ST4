@@ -1,0 +1,7 @@
+uploads/tours/3d/*.glb
+uploads/tours/cover/*
+!uploads/tours/cover/.gitkeep
+node_modules/
+.env
+frontend/node_modules/
+frontend/.next/
